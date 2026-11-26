@@ -56,25 +56,30 @@ Requires Docker. Verified against Docker 29.x and MySQL 8.4.
 
 ## Output
 
-```
-zati-portal: PASS (RTO 41.2s, RPO 6.0h)
+Verified end to end on Docker 29.8.1 against a real `mysql:8.4` container, restoring
+from the synthetic fixtures in `scripts/make_sample_backup.py`:
 
-## zati-portal — PASS
+```
+simplyit-wp: PASS (RTO 68.7s, RPO 6.0h)
+
+## simplyit-wp — PASS
 
 | Metric | Value |
 |---|---|
-| RTO (time to restored + verified) | 41s |
-| RPO (age of the backup used) | 6.0h |
-| Backup timestamp | 2026-11-26T08:14:00+00:00 |
+| RTO (time to restored + verified) | 1m 08s |
+| RPO (age of the backup used) | 6h 00m |
+| Backup timestamp | 2026-11-26T10:54:13+00:00 |
 
 | Check | Result | Detail |
 |---|---|---|
-| members-present | PASS | 601 rows >= 500 |
-| app-entrypoint | PASS | /var/www/html/artisan present |
-| web-responds | PASS | HTTP 200 in 14ms |
+| posts-present | PASS | 50 rows >= 10 |
+| wp-config | PASS | /var/www/html/wp-config.php present |
 ```
 
-*(Shape of the real output; the numbers above are illustrative — your own drill will print its own.)*
+Those numbers come from synthetic fixtures, not a production dataset — a real
+site with a 2 GB database will take longer. The point is that the pipeline is
+measuring something real: container start, database restore, archive unpack and
+verification all happened, and teardown followed.
 
 Exit code is `0` only when every target passes, so this drops into cron or CI
 as a health gate rather than a report nobody reads.
