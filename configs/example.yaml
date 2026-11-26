@@ -1,0 +1,53 @@
+# Restore drill configuration.
+#
+# backup_root must contain one directory per target, each holding dated backup
+# sets written by your backup job (see README for the expected layout).
+backup_root: ./examples/backups
+history_path: ./restore-history.db
+verify_checksums: true
+
+targets:
+  - name: zati-portal
+    db:
+      engine: mysql
+      image: mysql:8.4
+      port: 3306
+      ready_timeout_s: 120
+      environment:
+        MYSQL_ROOT_PASSWORD: drill-only-password
+        MYSQL_DATABASE: zati
+    files:
+      extract_to: /var/www/html
+    health_timeout_s: 180
+    poll_interval_s: 2
+    checks:
+      - type: sql
+        name: members-present
+        query: "SELECT COUNT(*) FROM members"
+        min_rows: 500
+      - type: file
+        name: app-entrypoint
+        path: /var/www/html/artisan
+      - type: http
+        name: web-responds
+        url: "http://127.0.0.1:{port}/healthz"
+        expect_status: 200
+        body_contains: ok
+
+  - name: simplyit-wp
+    db:
+      engine: mysql
+      image: mysql:8.4
+      environment:
+        MYSQL_ROOT_PASSWORD: drill-only-password
+        MYSQL_DATABASE: wordpress
+    files:
+      extract_to: /var/www/html
+    checks:
+      - type: sql
+        name: posts-present
+        query: "SELECT COUNT(*) FROM wp_posts"
+        min_rows: 10
+      - type: file
+        name: wp-config
+        path: /var/www/html/wp-config.php
